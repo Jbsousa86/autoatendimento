@@ -5,6 +5,7 @@ Sistema completo de autoatendimento, gestão de pedidos, PDV e cardápio online 
 ## 🚀 Funcionalidades
 - **Totem de Autoatendimento:** Interface otimizada para telas touch.
 - **Cardápio Online / Mobile:** Pedidos via smartphone com integração via WhatsApp.
+- **Pagamento Pix:** Página isolada em `/pagamento` para gerar cobranças na API de pagamento.
 - **Painel Admin:** Gestão de produtos, relatórios de vendas, operadores de caixa e configurações.
 - **Tela da Cozinha:** Gestão de pedidos em tempo real (Realtime).
 - **Fidelidade:** Sistema de pontuação por CPF/Telefone.
@@ -15,3 +16,7 @@ Sistema completo de autoatendimento, gestão de pedidos, PDV e cardápio online 
 2. Instale as dependências com `npm install`.
 3. Crie um arquivo `.env` baseado no `.env.example` e insira suas credenciais do Supabase.
 4. Rode o projeto com `npm run dev`.
+
+### Página de pagamento Pix
+
+Configure `VITE_PAYMENT_API_URL` com a URL completa do endpoint público `POST /gerar-pix`. A página `/pagamento` envia `valor`, `pedidoId`, `cliente` e `cpfCnpj`, e exibe o QR Code/código Pix retornado pela API. Para cobrar a partir de uma mesa, use `/mesa/:tableId/pagamento` (por exemplo, `/mesa/12/pagamento`); o identificador do pedido inclui a mesa e um timestamp. O endpoint deve permitir requisições CORS da origem do app.
