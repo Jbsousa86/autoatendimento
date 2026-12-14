@@ -19,4 +19,4 @@ Sistema completo de autoatendimento, gestão de pedidos, PDV e cardápio online 
 
 ### Página de pagamento Pix
 
-Configure `VITE_PAYMENT_API_URL` com a URL completa do endpoint público `POST /gerar-pix`. A página `/pagamento` envia `valor`, `pedidoId`, `cliente` e `cpfCnpj`, e exibe o QR Code/código Pix retornado pela API. Para cobrar a partir de uma mesa, use `/mesa/:tableId/pagamento` (por exemplo, `/mesa/12/pagamento`); o identificador do pedido inclui a mesa e um timestamp. O endpoint deve permitir requisições CORS da origem do app.
+Configure `VITE_PAYMENT_API_URL` com a URL completa do endpoint público `POST /gerar-pix`. A página `/pagamento` envia `valor`, `pedidoId`, `cliente` e `cpfCnpj`, e exibe o QR Code/código Pix retornado pela API, sem redirecionar para uma página do Asaas. Para cobrar a partir de uma mesa, use `/mesa/:tableId/pagamento` (por exemplo, `/mesa/12/pagamento`); o identificador do pedido inclui a mesa e um timestamp. A tela informa a expiração de 2 minutos, mostra a contagem regressiva e recarrega ao expirar para limpar os dados. O endpoint deve permitir requisições CORS da origem do app.

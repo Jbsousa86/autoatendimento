@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useLocation, useParams } from "react-router-dom"
 import { Check, ClipboardCopy, LoaderCircle, QrCode, WalletCards } from "lucide-react"
 import { paymentService } from "../services/paymentApi"
+
+const PAYMENT_TTL_MS = 2 * 60 * 1000
 
 function createOrderId(tableId) {
     const table = String(tableId || "").replace(/[^a-z0-9-]/gi, "").slice(0, 24)
@@ -28,16 +30,43 @@ export default function Payment() {
     const [error, setError] = useState("")
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [copied, setCopied] = useState(false)
+    const [expiresAt, setExpiresAt] = useState(null)
+    const [remainingSeconds, setRemainingSeconds] = useState(null)
 
     const digitsOnly = (value) => value.replace(/\D/g, "")
     const qrImageSource = getQrImageSource(charge?.qrCode || charge?.encodedImage)
     const pixCode = charge?.codigoPix || charge?.pix || ""
+
+    useEffect(() => {
+        if (!charge || expiresAt === null) return undefined
+
+        const updateCountdown = () => {
+            setRemainingSeconds(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
+        }
+
+        const countdownInterval = window.setInterval(updateCountdown, 1000)
+        const expirationTimeout = window.setTimeout(() => {
+            const currentUrl = new URL(window.location.href)
+            currentUrl.searchParams.delete("cliente")
+            currentUrl.searchParams.delete("cpfCnpj")
+            currentUrl.searchParams.delete("valor")
+            currentUrl.searchParams.delete("pedidoId")
+            window.location.replace(`${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`)
+        }, Math.max(0, expiresAt - Date.now()))
+
+        return () => {
+            window.clearInterval(countdownInterval)
+            window.clearTimeout(expirationTimeout)
+        }
+    }, [charge, expiresAt])
 
     async function handleSubmit(event) {
         event.preventDefault()
         setError("")
         setCharge(null)
         setCopied(false)
+        setExpiresAt(null)
+        setRemainingSeconds(null)
 
         const amount = Number(valor.replace(",", "."))
         const taxId = digitsOnly(cpfCnpj)
@@ -62,6 +91,14 @@ export default function Payment() {
                 cliente: cliente.trim(),
                 cpfCnpj: taxId
             })
+            const receivedAt = Date.now()
+            const apiExpiration = Date.parse(result.expiracao || result.expirationDate || "")
+            const maximumExpiration = receivedAt + PAYMENT_TTL_MS
+            const chargeExpiresAt = Number.isFinite(apiExpiration)
+                ? Math.min(apiExpiration, maximumExpiration)
+                : maximumExpiration
+            setExpiresAt(chargeExpiresAt)
+            setRemainingSeconds(Math.max(0, Math.ceil((chargeExpiresAt - receivedAt) / 1000)))
             setCharge(result)
         } catch (requestError) {
             console.error("Erro ao gerar cobrança Pix:", requestError)
@@ -92,6 +129,9 @@ export default function Payment() {
                     <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Pagamento Pix</h1>
                     <p className="mt-2 text-sm text-gray-400">
                         {mesa ? `Cobrança identificada para a mesa ${mesa}.` : "Gere uma cobrança Pix sem passar pelo fluxo do cardápio."}
+                    </p>
+                    <p className="mt-2 text-xs font-semibold text-amber-300">
+                        A cobrança Pix expira em até 2 minutos. Ao expirar, a tela será atualizada e os dados serão limpos.
                     </p>
                 </header>
 
@@ -174,6 +214,9 @@ export default function Payment() {
                                 <Check size={20} />
                                 <h2 className="font-black">Cobrança criada</h2>
                             </div>
+                            <p role="timer" aria-live="polite" className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-center text-sm font-bold text-amber-200">
+                                Tempo restante: {Math.floor((remainingSeconds ?? 120) / 60)}:{String((remainingSeconds ?? 120) % 60).padStart(2, "0")}
+                            </p>
                             <p className="mb-5 text-sm text-gray-300">
                                 {Number(charge.valor ?? valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                                 {charge.expiracao && (
@@ -185,12 +228,8 @@ export default function Payment() {
 
                             {qrImageSource ? (
                                 <img src={qrImageSource} alt="QR Code Pix para pagamento" className="mx-auto mb-5 w-56 rounded-xl bg-white p-3" />
-                            ) : charge.invoiceUrl ? (
-                                <a href={charge.invoiceUrl} target="_blank" rel="noreferrer" className="mb-5 block text-center font-bold text-orange-300 underline">
-                                    Abrir página de pagamento
-                                </a>
                             ) : (
-                                <p className="mb-5 text-sm text-amber-300">A cobrança foi criada, mas a API não retornou o QR Code.</p>
+                                <p className="mb-5 text-sm text-amber-300">A API não retornou o QR Code. Use o código Pix copia e cola abaixo, se disponível.</p>
                             )}
 
                             {pixCode && (
