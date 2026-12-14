@@ -34,7 +34,9 @@ export default function Payment() {
     const [remainingSeconds, setRemainingSeconds] = useState(null)
 
     const digitsOnly = (value) => value.replace(/\D/g, "")
-    const qrImageSource = getQrImageSource(charge?.qrCode || charge?.encodedImage)
+    const qrImageSource = getQrImageSource(
+        charge?.qrCodeImagem || charge?.qrCode || charge?.encodedImage || charge?.pedido?.qrCode
+    )
     const pixCode = charge?.codigoPix || charge?.pix || ""
 
     useEffect(() => {
